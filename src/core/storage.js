@@ -3,6 +3,18 @@ const STORAGE_PREFIX = 'dream_desktop_v1:';
 const memoryFallback = new Map();
 
 let storageAvailable = null;
+const errorListeners = new Set();
+
+export function onStorageError(fn) {
+  errorListeners.add(fn);
+  return () => errorListeners.delete(fn);
+}
+
+function emitStorageError(info) {
+  for (const fn of errorListeners) {
+    try { fn(info); } catch { /* ignore */ }
+  }
+}
 
 function isLocalStorageAvailable() {
   if (storageAvailable !== null) return storageAvailable;
@@ -51,12 +63,33 @@ export function saveData(name, value) {
     }
     return { ok: true };
   } catch (err) {
-    return {
+    const info = {
       ok: false,
+      key: name,
       quota: err?.name === 'QuotaExceededError',
       error: err?.message || 'Storage write failed'
     };
+    emitStorageError(info);
+    return info;
   }
+}
+
+export function getStorageUsageBytes() {
+  let bytes = 0;
+  try {
+    if (isLocalStorageAvailable()) {
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const k = window.localStorage.key(i);
+        if (k && k.startsWith(STORAGE_PREFIX)) {
+          const v = window.localStorage.getItem(k) || '';
+          bytes += (k.length + v.length) * 2;
+        }
+      }
+    }
+  } catch {
+    return 0;
+  }
+  return bytes;
 }
 
 export function removeData(name) {

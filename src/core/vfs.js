@@ -49,8 +49,11 @@ export function createDefaultVfs() {
 export class VirtualFileSystem {
   constructor(initialNodes = null) {
     const stored = initialNodes || loadData('vfs', null);
-    this.nodes = Array.isArray(stored) && stored.some((n) => n.id === VFS_ROOT_ID)
-      ? stored
+    const sanitized = Array.isArray(stored)
+      ? stored.filter((n) => n && typeof n.id === 'string' && typeof n.name === 'string' && (n.type === 'folder' || n.type === 'file'))
+      : [];
+    this.nodes = sanitized.some((n) => n.id === VFS_ROOT_ID)
+      ? sanitized
       : createDefaultVfs();
   }
 

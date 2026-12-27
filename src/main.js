@@ -1,7 +1,7 @@
 // Dream Desktop — Main Application Entry & Orchestrator
 import { hydrateIcons } from './ui/icons.js';
 import { StateStore, applyThemeToDocument } from './core/state.js';
-import { clearAllDreamData } from './core/storage.js';
+import { clearAllDreamData, onStorageError } from './core/storage.js';
 import { WallpaperEngine } from './core/wallpaperEngine.js';
 import { getBlobRecord, saveBlob, deleteBlob, isSupportedImageFile } from './core/indexedDb.js';
 import { DesktopIcons } from './ui/desktopIcons.js';
@@ -55,6 +55,21 @@ function boot() {
     onChange: () => notifCenter.render()
   });
   const notify = (opts) => notifService.push(opts);
+
+  onStorageError((info) => {
+    notify({
+      title: info.quota ? 'Browser storage is full' : 'Storage warning',
+      message: info.quota
+        ? 'Could not save recent changes. Export a backup or delete old virtual files.'
+        : `Failed to persist "${info.key}". Changes remain in memory for this session.`,
+      level: 'warning',
+      duration: 6000
+    });
+  });
+
+  window.addEventListener('unhandledrejection', (ev) => {
+    console.error('Unhandled async error:', ev.reason);
+  });
 
   const wallpaperEngine = new WallpaperEngine({
     gradientEl: document.getElementById('wallpaper-gradient'),
