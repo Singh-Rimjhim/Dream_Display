@@ -81,6 +81,15 @@ export class WindowManager {
       <div class="dd-window-body"></div>
     `;
 
+    const directions = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
+    for (const dir of directions) {
+      const h = document.createElement('div');
+      h.className = `win-resize-handle win-resize-${dir}`;
+      h.dataset.resizeDir = dir;
+      h.setAttribute('aria-hidden', 'true');
+      el.appendChild(h);
+    }
+
     this.layer?.appendChild(el);
     const bodyEl = el.querySelector('.dd-window-body');
     const state = {
@@ -128,10 +137,117 @@ export class WindowManager {
   }
 
   bindWindowEvents(state) {
+    state.el.addEventListener('pointerdown', () => {
+      if (this.focusedId !== state.id) this.focus(state.id);
+    });
+
     state.el.querySelector('[data-win-action="close"]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       this.close(state.id);
     });
+
+    const header = state.el.querySelector('.dd-window-header');
+    header?.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('.dd-window-controls')) return;
+      if (state.maximized) return;
+      this.focus(state.id);
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origX = state.x;
+      const origY = state.y;
+      state.el.classList.add('is-dragging');
+
+      const onMove = (ev) => {
+        const work = this.getWorkArea();
+        const nextX = clamp(origX + (ev.clientX - startX), work.x - state.width + 100, work.x + work.width - 100);
+        const nextY = clamp(origY + (ev.clientY - startY), work.y, work.y + work.height - 40);
+        state.x = nextX;
+        state.y = nextY;
+        state.el.style.left = `${nextX}px`;
+        state.el.style.top = `${nextY}px`;
+      };
+
+      const onUp = () => {
+        state.el.classList.remove('is-dragging');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+
+    state.el.querySelectorAll('[data-resize-dir]').forEach((handle) => {
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || state.maximized) return;
+        e.stopPropagation();
+        this.focus(state.id);
+        const dir = handle.dataset.resizeDir;
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const orig = { x: state.x, y: state.y, w: state.width, h: state.height };
+        state.el.classList.add('is-resizing');
+
+        const onMove = (ev) => {
+          const work = this.getWorkArea();
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+          let { x, y, w, h } = orig;
+
+          if (dir.includes('e')) w = clamp(orig.w + dx, state.minWidth, work.x + work.width - orig.x);
+          if (dir.includes('s')) h = clamp(orig.h + dy, state.minHeight, work.y + work.height - orig.y);
+          if (dir.includes('w')) {
+            const maxW = orig.x + orig.w - work.x;
+            w = clamp(orig.w - dx, state.minWidth, maxW);
+            x = orig.x + (orig.w - w);
+          }
+          if (dir.includes('n')) {
+            const maxH = orig.y + orig.h - work.y;
+            h = clamp(orig.h - dy, state.minHeight, maxH);
+            y = orig.y + (orig.h - h);
+          }
+
+          state.x = x;
+          state.y = y;
+          state.width = w;
+          state.height = h;
+          state.el.style.left = `${x}px`;
+          state.el.style.top = `${y}px`;
+          state.el.style.width = `${w}px`;
+          state.el.style.height = `${h}px`;
+        };
+
+        const onUp = () => {
+          state.el.classList.remove('is-resizing');
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+    });
+  }
+
+  clampAllToViewport() {
+    const work = this.getWorkArea();
+    for (const w of this.windows.values()) {
+      if (w.maximized) {
+        w.el.style.left = `${work.x}px`;
+        w.el.style.top = `${work.y}px`;
+        w.el.style.width = `${work.width}px`;
+        w.el.style.height = `${work.height}px`;
+        continue;
+      }
+      w.width = Math.min(w.width, Math.max(260, work.width - 12));
+      w.height = Math.min(w.height, Math.max(220, work.height - 12));
+      w.x = clamp(w.x, work.x, Math.max(work.x, work.x + work.width - w.width));
+      w.y = clamp(w.y, work.y, Math.max(work.y, work.y + work.height - w.height));
+      w.el.style.left = `${w.x}px`;
+      w.el.style.top = `${w.y}px`;
+      w.el.style.width = `${w.width}px`;
+      w.el.style.height = `${w.height}px`;
+    }
   }
 
   setTitle(winId, title) {
