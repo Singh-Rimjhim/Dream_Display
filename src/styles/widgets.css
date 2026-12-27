@@ -1,0 +1,151 @@
+/* Dream Desktop — Floating Glass Desktop Widgets */
+.widgets-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-widgets);
+  pointer-events: none;
+}
+
+.dd-widget {
+  position: absolute;
+  width: 248px;
+  padding: 13px 14px;
+  border-radius: var(--radius-lg);
+  background: rgba(12, 18, 36, 0.58);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(var(--glass-blur-soft)) saturate(var(--glass-saturate));
+  box-shadow: var(--shadow-sm);
+  color: var(--text-primary);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+[data-theme='light'] .dd-widget {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.dd-widget:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.dd-widget.is-dragging {
+  cursor: grabbing;
+  box-shadow: var(--shadow-lg);
+  z-index: 60;
+}
+
+.dd-widget-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.dd-widget-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.dd-widget-close {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+.dd-widget:hover .dd-widget-close,
+.dd-widget:focus-within .dd-widget-close {
+  opacity: 1;
+}
+
+.dd-widget-close:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text-primary);
+}
+
+.widget-clock-time {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(120deg, var(--text-primary), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.widget-clock-date {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.widget-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.widget-check-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.widget-check-item.is-done span {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.widget-check-item span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.widget-notes-ta {
+  width: 100%;
+  min-height: 82px;
+  resize: vertical;
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--text-primary);
+}
+
+[data-theme='light'] .widget-notes-ta {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.widget-focus-time {
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
