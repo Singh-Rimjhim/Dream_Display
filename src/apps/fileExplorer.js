@@ -143,7 +143,67 @@ export function mountFileExplorer(container, ctx = {}) {
     `;
   }
 
-  function renderEditor() {}
+  function renderEditor(fileId) {
+    const file = vfs.getNode(fileId);
+    if (!file || file.type !== 'file') {
+      editingFileId = null;
+      render();
+      return;
+    }
+    const content = file.content || '';
+    const words = content.trim() ? content.trim().split(/\s+/).length : 0;
+
+    container.innerHTML = `
+      <div class="fe-editor">
+        <div class="fe-editor-bar">
+          <button type="button" class="dd-btn dd-btn-sm" data-ed-back>${iconSvg('chevron-left', 14)}<span>Back</span></button>
+          <strong style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px">${escapeHtml(file.name)}</strong>
+          <span class="text-xs text-muted" data-ed-stats>${words} words &middot; ${content.length} chars</span>
+          <button type="button" class="dd-btn dd-btn-sm dd-btn-primary" data-ed-save>${iconSvg('save', 14)}<span>Save</span></button>
+        </div>
+        <textarea class="fe-editor-ta" data-ed-ta spellcheck="true" aria-label="Edit ${escapeHtml(file.name)}"></textarea>
+        <div class="fe-status">
+          <span data-ed-status>Last modified: ${formatDateTime(file.updatedAt)}</span>
+          <span>Virtual Text File &middot; Ctrl+S to save</span>
+        </div>
+      </div>
+    `;
+
+    const ta = container.querySelector('[data-ed-ta]');
+    const stats = container.querySelector('[data-ed-stats]');
+    const status = container.querySelector('[data-ed-status]');
+    if (ta) ta.value = content;
+    ta?.focus();
+
+    const saveFile = () => {
+      if (!ta) return;
+      const updated = vfs.updateFileContent(file.id, ta.value);
+      if (updated && status) {
+        status.textContent = `Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        notify?.({ title: 'File saved', message: file.name, level: 'success', duration: 2200 });
+      }
+    };
+
+    ta?.addEventListener('input', () => {
+      const txt = ta.value;
+      const w = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+      if (stats) stats.textContent = `${w} words · ${txt.length} chars`;
+      if (status) status.textContent = 'Unsaved changes';
+    });
+
+    ta?.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveFile();
+      }
+    });
+
+    container.querySelector('[data-ed-save]')?.addEventListener('click', saveFile);
+    container.querySelector('[data-ed-back]')?.addEventListener('click', () => {
+      editingFileId = null;
+      render();
+    });
+  }
 
   function bindEvents() {
     container.querySelector('[data-fe-up]')?.addEventListener('click', () => {
@@ -240,6 +300,23 @@ export function mountFileExplorer(container, ctx = {}) {
       if (created) {
         selectedId = created.id;
         notify?.({ title: 'Folder created', message: created.name, level: 'success' });
+        render();
+      }
+    });
+
+    container.querySelector('[data-fe-new-file]')?.addEventListener('click', async () => {
+      const name = await modal.prompt({
+        title: 'Create Virtual Text File',
+        label: 'File name (e.g. notes.txt)',
+        value: 'Untitled.txt',
+        confirmLabel: 'Create & Edit'
+      });
+      if (!name || !name.trim()) return;
+      const created = vfs.createFile(currentFolderId, name.trim(), '');
+      if (created) {
+        selectedId = created.id;
+        editingFileId = created.id;
+        notify?.({ title: 'File created', message: created.name, level: 'success' });
         render();
       }
     });
