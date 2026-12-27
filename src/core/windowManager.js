@@ -146,7 +146,21 @@ export class WindowManager {
       this.close(state.id);
     });
 
+    state.el.querySelector('[data-win-action="minimize"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.minimize(state.id);
+    });
+
+    state.el.querySelector('[data-win-action="maximize"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.toggleMaximize(state.id);
+    });
+
     const header = state.el.querySelector('.dd-window-header');
+    header?.addEventListener('dblclick', (e) => {
+      if (e.target.closest('.dd-window-controls')) return;
+      this.toggleMaximize(state.id);
+    });
     header?.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.target.closest('.dd-window-controls')) return;
       if (state.maximized) return;
@@ -276,6 +290,110 @@ export class WindowManager {
       w.el.classList.toggle('is-focused', w.id === winId);
     }
     this.emitChange();
+  }
+
+  minimize(winId) {
+    const win = this.windows.get(winId);
+    if (!win || win.minimized) return;
+    win.minimized = true;
+    win.el.classList.add('is-minimized');
+    win.el.classList.remove('is-focused');
+    win.el.setAttribute('aria-hidden', 'true');
+    if (this.focusedId === winId) {
+      this.focusedId = this.findTopVisibleId();
+      if (this.focusedId) this.focus(this.focusedId);
+    }
+    this.emitChange();
+  }
+
+  restore(winId) {
+    const win = this.windows.get(winId);
+    if (!win) return;
+    win.minimized = false;
+    win.el.classList.remove('is-minimized');
+    win.el.removeAttribute('aria-hidden');
+    this.focus(winId);
+  }
+
+  toggleMaximize(winId) {
+    const win = this.windows.get(winId);
+    if (!win) return;
+    const maxBtn = win.el.querySelector('[data-win-action="maximize"]');
+    if (!win.maximized) {
+      win.prevBounds = { x: win.x, y: win.y, width: win.width, height: win.height };
+      const work = this.getWorkArea();
+      win.maximized = true;
+      win.el.classList.add('is-maximized');
+      win.el.style.left = `${work.x}px`;
+      win.el.style.top = `${work.y}px`;
+      win.el.style.width = `${work.width}px`;
+      win.el.style.height = `${work.height}px`;
+      if (maxBtn) {
+        maxBtn.innerHTML = iconSvg('copy-win', 12);
+        maxBtn.title = 'Restore';
+        maxBtn.setAttribute('aria-label', `Restore ${win.title}`);
+      }
+    } else {
+      win.maximized = false;
+      win.el.classList.remove('is-maximized');
+      const b = win.prevBounds || { x: 80, y: 60, width: 640, height: 420 };
+      win.x = b.x;
+      win.y = b.y;
+      win.width = b.width;
+      win.height = b.height;
+      win.el.style.left = `${b.x}px`;
+      win.el.style.top = `${b.y}px`;
+      win.el.style.width = `${b.width}px`;
+      win.el.style.height = `${b.height}px`;
+      if (maxBtn) {
+        maxBtn.innerHTML = iconSvg('square', 12);
+        maxBtn.title = 'Maximize';
+        maxBtn.setAttribute('aria-label', `Maximize ${win.title}`);
+      }
+    }
+    this.focus(winId);
+  }
+
+  minimizeAll() {
+    let anyVisible = false;
+    for (const w of this.windows.values()) {
+      if (!w.minimized) { anyVisible = true; break; }
+    }
+    if (anyVisible) {
+      for (const w of this.windows.values()) {
+        if (!w.minimized) {
+          w.minimized = true;
+          w.el.classList.add('is-minimized');
+          w.el.classList.remove('is-focused');
+          w.el.setAttribute('aria-hidden', 'true');
+        }
+      }
+      this.focusedId = null;
+    } else {
+      for (const w of this.windows.values()) {
+        w.minimized = false;
+        w.el.classList.remove('is-minimized');
+        w.el.removeAttribute('aria-hidden');
+      }
+      this.focusedId = this.findTopVisibleId();
+      if (this.focusedId) this.focus(this.focusedId);
+    }
+    this.emitChange();
+  }
+
+  handleTaskbarClick(appId) {
+    const win = this.findByApp(appId);
+    if (!win) {
+      this.open(appId);
+      return;
+    }
+    if (win.minimized) {
+      this.restore(win.id);
+    } else if (this.focusedId === win.id) {
+      this.minimize(win.id);
+    } else {
+      this.focus(win.id);
+    }
   }
 
   close(winId) {
