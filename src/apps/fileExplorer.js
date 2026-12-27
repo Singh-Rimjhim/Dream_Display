@@ -73,12 +73,19 @@ export function mountFileExplorer(container, ctx = {}) {
         <div class="fe-toolbar" data-fe-actions style="padding:6px 12px;background:rgba(0,0,0,0.12)">
           ${!inTrash ? `
             <button type="button" class="dd-btn dd-btn-sm" data-fe-new-folder>${iconSvg('folder-plus', 14)}<span>New Folder</span></button>
-            <button type="button" class="dd-btn dd-btn-sm" data-fe-new-file>${iconSvg('file-plus', 14)}<span>New Text File</span></button>
+            <button type="button" class="dd-btn dd-btn-sm" data-fe-new-file>${iconSvg('file-plus', 14)}<span>New File</span></button>
             ${selected ? `
-              <button type="button" class="dd-btn dd-btn-sm" data-fe-props>${iconSvg('info', 14)}<span>Properties</span></button>
+              <button type="button" class="dd-btn dd-btn-sm" data-fe-rename title="Rename">${iconSvg('edit', 14)}<span>Rename</span></button>
+              <button type="button" class="dd-btn dd-btn-sm" data-fe-copy title="Copy">${iconSvg('copy', 14)}</button>
+              <button type="button" class="dd-btn dd-btn-sm" data-fe-cut title="Cut">${iconSvg('scissors', 14)}</button>
+              <button type="button" class="dd-btn dd-btn-sm" data-fe-move title="Move to folder">${iconSvg('move-right', 14)}</button>
+              <button type="button" class="dd-btn dd-btn-sm" data-fe-props title="Properties">${iconSvg('info', 14)}</button>
+              <button type="button" class="dd-btn dd-btn-sm dd-btn-danger" data-fe-delete title="Move to Recycle Bin">${iconSvg('trash', 14)}</button>
             ` : ''}
+            ${clipboard ? `<button type="button" class="dd-btn dd-btn-sm dd-btn-primary" data-fe-paste>${iconSvg('clipboard', 14)}<span>Paste</span></button>` : ''}
           ` : `
             <button type="button" class="dd-btn dd-btn-sm" data-fe-restore ${selected ? '' : 'disabled'}>${iconSvg('rotate-ccw', 14)}<span>Restore</span></button>
+            <button type="button" class="dd-btn dd-btn-sm dd-btn-danger" data-fe-perm-del ${selected ? '' : 'disabled'}>${iconSvg('x', 14)}<span>Delete Forever</span></button>
             <button type="button" class="dd-btn dd-btn-sm dd-btn-danger" data-fe-empty ${trashCount ? '' : 'disabled'}>${iconSvg('trash', 14)}<span>Empty Bin</span></button>
           `}
         </div>
@@ -341,6 +348,131 @@ export function mountFileExplorer(container, ctx = {}) {
         `,
         actions: [{ label: 'Close', value: true, variant: 'primary' }]
       });
+    });
+
+    container.querySelector('[data-fe-rename]')?.addEventListener('click', async () => {
+      const node = selectedId ? vfs.getNode(selectedId) : null;
+      if (!node) return;
+      const name = await modal.prompt({
+        title: 'Rename Item',
+        label: 'New name',
+        value: node.name,
+        confirmLabel: 'Rename'
+      });
+      if (!name || !name.trim()) return;
+      vfs.rename(node.id, name.trim());
+      notify?.({ title: 'Renamed', message: name.trim(), level: 'success', duration: 2200 });
+      render();
+    });
+
+    container.querySelector('[data-fe-copy]')?.addEventListener('click', () => {
+      if (!selectedId) return;
+      clipboard = { mode: 'copy', id: selectedId };
+      notify?.({ title: 'Copied', message: vfs.getNode(selectedId)?.name || 'Item', level: 'info', duration: 2000 });
+      render();
+    });
+
+    container.querySelector('[data-fe-cut]')?.addEventListener('click', () => {
+      if (!selectedId) return;
+      clipboard = { mode: 'cut', id: selectedId };
+      notify?.({ title: 'Cut to clipboard', message: vfs.getNode(selectedId)?.name || 'Item', level: 'info', duration: 2000 });
+      render();
+    });
+
+    container.querySelector('[data-fe-paste]')?.addEventListener('click', () => {
+      if (!clipboard) return;
+      const src = vfs.getNode(clipboard.id);
+      if (!src) { clipboard = null; render(); return; }
+      if (clipboard.mode === 'copy') {
+        const created = vfs.copy(src.id, currentFolderId);
+        if (created) {
+          selectedId = created.id;
+          notify?.({ title: 'Pasted copy', message: created.name, level: 'success' });
+        }
+      } else {
+        const ok = vfs.move(src.id, currentFolderId);
+        if (ok) {
+          clipboard = null;
+          selectedId = src.id;
+          notify?.({ title: 'Moved item', message: src.name, level: 'success' });
+        } else {
+          notify?.({ title: 'Move blocked', message: 'Cannot move a folder into itself.', level: 'warning' });
+        }
+      }
+      render();
+    });
+
+    container.querySelector('[data-fe-move]')?.addEventListener('click', async () => {
+      const node = selectedId ? vfs.getNode(selectedId) : null;
+      if (!node) return;
+      const excluded = new Set([node.id, ...(node.type === 'folder' ? vfs.getDescendantIds(node.id) : [])]);
+      const targets = vfs.getAll().filter((n) => n.type === 'folder' && !n.trashed && !excluded.has(n.id));
+      const destId = await modal.show({
+        title: `Move "${node.name}"`,
+        bodyHtml: `
+          <label class="text-sm text-secondary" for="fe-move-sel">Choose destination folder</label>
+          <select id="fe-move-sel" class="dd-select">
+            ${targets.map((t) => `<option value="${t.id}" ${t.id === node.parentId ? 'selected' : ''}>${escapeHtml(vfs.getBreadcrumbs(t.id).map((c) => c.name).join(' / '))}</option>`).join('')}
+          </select>
+        `,
+        actions: [
+          { label: 'Cancel', value: null },
+          { label: 'Move Here', variant: 'primary', onClick: (r) => r.querySelector('#fe-move-sel')?.value || null }
+        ]
+      });
+      if (!destId) return;
+      if (vfs.move(node.id, destId)) {
+        selectedId = null;
+        notify?.({ title: 'Item moved', message: node.name, level: 'success' });
+        render();
+      }
+    });
+
+    container.querySelector('[data-fe-delete]')?.addEventListener('click', () => {
+      const node = selectedId ? vfs.getNode(selectedId) : null;
+      if (!node) return;
+      vfs.moveToTrash(node.id);
+      selectedId = null;
+      notify?.({ title: 'Moved to Recycle Bin', message: node.name, level: 'info' });
+      render();
+    });
+
+    container.querySelector('[data-fe-restore]')?.addEventListener('click', () => {
+      const node = selectedId ? vfs.getNode(selectedId) : null;
+      if (!node) return;
+      vfs.restoreFromTrash(node.id);
+      selectedId = null;
+      notify?.({ title: 'Item restored', message: node.name, level: 'success' });
+      render();
+    });
+
+    container.querySelector('[data-fe-perm-del]')?.addEventListener('click', async () => {
+      const node = selectedId ? vfs.getNode(selectedId) : null;
+      if (!node) return;
+      const ok = await modal.confirm({
+        title: 'Delete Permanently?',
+        message: `Remove "${node.name}" permanently from virtual storage? This cannot be undone.`,
+        confirmLabel: 'Delete',
+        danger: true
+      });
+      if (!ok) return;
+      vfs.deletePermanently(node.id);
+      selectedId = null;
+      render();
+    });
+
+    container.querySelector('[data-fe-empty]')?.addEventListener('click', async () => {
+      const ok = await modal.confirm({
+        title: 'Empty Recycle Bin?',
+        message: 'Permanently delete all items in the virtual Recycle Bin?',
+        confirmLabel: 'Empty Bin',
+        danger: true
+      });
+      if (!ok) return;
+      vfs.emptyTrash();
+      selectedId = null;
+      notify?.({ title: 'Recycle Bin emptied', level: 'success' });
+      render();
     });
   }
 
