@@ -1,6 +1,6 @@
 // Desktop Icon Grid Rendering Component
 import { iconSvg } from './icons.js';
-import { escapeHtml } from '../core/dom.js';
+import { escapeHtml, clamp } from '../core/dom.js';
 import { getDesktopApps } from '../core/appRegistry.js';
 
 export function computeDefaultIconPositions(apps, containerHeight = 720, cell = 104, pad = 18) {
@@ -218,6 +218,76 @@ export class DesktopIcons {
       this.selectOnly(app.id);
       this.onContextMenu?.(e, app);
     });
+
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const originX = parseFloat(btn.style.left) || 0;
+      const originY = parseFloat(btn.style.top) || 0;
+      let dragging = false;
+
+      const onMove = (ev) => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (!dragging && Math.hypot(dx, dy) < 5) return;
+        if (!dragging) {
+          dragging = true;
+          btn.classList.add('is-dragging');
+          this.selectOnly(app.id);
+        }
+        const maxX = Math.max(16, (this.layer.clientWidth || window.innerWidth) - btn.offsetWidth - 12);
+        const maxY = Math.max(16, (this.layer.clientHeight || window.innerHeight) - btn.offsetHeight - 76);
+        btn.style.left = `${clamp(originX + dx, 12, maxX)}px`;
+        btn.style.top = `${clamp(originY + dy, 12, maxY)}px`;
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        if (!dragging) return;
+        btn.classList.remove('is-dragging');
+        let finalX = parseFloat(btn.style.left) || originX;
+        let finalY = parseFloat(btn.style.top) || originY;
+        if (this.getGridSnap()) {
+          const cell = this.getCellSize();
+          const pad = 18;
+          finalX = pad + Math.round((finalX - pad) / cell) * cell;
+          finalY = pad + Math.round((finalY - pad) / cell) * cell;
+        }
+        const maxX = Math.max(16, (this.layer.clientWidth || window.innerWidth) - btn.offsetWidth - 12);
+        const maxY = Math.max(16, (this.layer.clientHeight || window.innerHeight) - btn.offsetHeight - 76);
+        finalX = clamp(finalX, 12, maxX);
+        finalY = clamp(finalY, 12, maxY);
+        btn.style.left = `${finalX}px`;
+        btn.style.top = `${finalY}px`;
+        const current = { ...(this.getPositions ? this.getPositions() : {}) };
+        current[app.id] = { x: Math.round(finalX), y: Math.round(finalY) };
+        this.onPositionsChange?.(current);
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+  }
+
+  snapAllToGrid() {
+    const cell = this.getCellSize();
+    const pad = 18;
+    const positions = {};
+    for (const [id, el] of this.elements.entries()) {
+      const x = parseFloat(el.style.left) || pad;
+      const y = parseFloat(el.style.top) || pad;
+      const maxX = Math.max(16, (this.layer.clientWidth || window.innerWidth) - el.offsetWidth - 12);
+      const maxY = Math.max(16, (this.layer.clientHeight || window.innerHeight) - el.offsetHeight - 76);
+      const sx = clamp(pad + Math.round((x - pad) / cell) * cell, 12, maxX);
+      const sy = clamp(pad + Math.round((y - pad) / cell) * cell, 12, maxY);
+      el.style.left = `${sx}px`;
+      el.style.top = `${sy}px`;
+      positions[id] = { x: Math.round(sx), y: Math.round(sy) };
+    }
+    this.onPositionsChange?.(positions);
   }
 
   selectOnly(appId) {
