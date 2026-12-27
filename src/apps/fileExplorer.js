@@ -70,7 +70,18 @@ export function mountFileExplorer(container, ctx = {}) {
           <button type="button" class="dd-btn dd-btn-icon dd-btn-sm" data-fe-view title="Toggle Grid/List view" aria-label="Switch to ${viewMode === 'grid' ? 'list' : 'grid'} view">${iconSvg(viewMode === 'grid' ? 'list' : 'grid', 14)}</button>
         </div>
 
-        <div class="fe-toolbar" data-fe-actions style="padding:6px 12px;background:rgba(0,0,0,0.12)"></div>
+        <div class="fe-toolbar" data-fe-actions style="padding:6px 12px;background:rgba(0,0,0,0.12)">
+          ${!inTrash ? `
+            <button type="button" class="dd-btn dd-btn-sm" data-fe-new-folder>${iconSvg('folder-plus', 14)}<span>New Folder</span></button>
+            <button type="button" class="dd-btn dd-btn-sm" data-fe-new-file>${iconSvg('file-plus', 14)}<span>New Text File</span></button>
+            ${selected ? `
+              <button type="button" class="dd-btn dd-btn-sm" data-fe-props>${iconSvg('info', 14)}<span>Properties</span></button>
+            ` : ''}
+          ` : `
+            <button type="button" class="dd-btn dd-btn-sm" data-fe-restore ${selected ? '' : 'disabled'}>${iconSvg('rotate-ccw', 14)}<span>Restore</span></button>
+            <button type="button" class="dd-btn dd-btn-sm dd-btn-danger" data-fe-empty ${trashCount ? '' : 'disabled'}>${iconSvg('trash', 14)}<span>Empty Bin</span></button>
+          `}
+        </div>
 
         <div class="fe-body">
           <aside class="fe-sidebar" aria-label="Virtual locations">
@@ -214,6 +225,44 @@ export function mountFileExplorer(container, ctx = {}) {
       el.addEventListener('dblclick', openItem);
       el.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') openItem();
+      });
+    });
+
+    container.querySelector('[data-fe-new-folder]')?.addEventListener('click', async () => {
+      const name = await modal.prompt({
+        title: 'Create Virtual Folder',
+        label: 'Folder name',
+        value: 'New Folder',
+        confirmLabel: 'Create'
+      });
+      if (!name || !name.trim()) return;
+      const created = vfs.createFolder(currentFolderId, name.trim());
+      if (created) {
+        selectedId = created.id;
+        notify?.({ title: 'Folder created', message: created.name, level: 'success' });
+        render();
+      }
+    });
+
+    container.querySelector('[data-fe-props]')?.addEventListener('click', () => {
+      const node = selectedId ? vfs.getNode(selectedId) : null;
+      if (!node) return;
+      const pathText = vfs.getBreadcrumbs(node.id).map((n) => n.name).join(' / ');
+      const childCount = node.type === 'folder' ? vfs.getChildren(node.id).length : 0;
+      modal.show({
+        title: 'Properties',
+        bodyHtml: `
+          <div style="display:grid;grid-template-columns:110px 1fr;gap:8px;font-size:13px">
+            <span class="text-muted">Name</span><strong>${escapeHtml(node.name)}</strong>
+            <span class="text-muted">Type</span><span>${node.type === 'folder' ? 'Virtual Folder' : 'Virtual Text File'}</span>
+            <span class="text-muted">Location</span><span class="mono text-xs">${escapeHtml(pathText)}</span>
+            <span class="text-muted">Size</span><span>${formatBytes(vfs.getNodeSize(node))}</span>
+            ${node.type === 'folder' ? `<span class="text-muted">Items</span><span>${childCount}</span>` : ''}
+            <span class="text-muted">Created</span><span>${formatDateTime(node.createdAt)}</span>
+            <span class="text-muted">Modified</span><span>${formatDateTime(node.updatedAt)}</span>
+          </div>
+        `,
+        actions: [{ label: 'Close', value: true, variant: 'primary' }]
       });
     });
   }
