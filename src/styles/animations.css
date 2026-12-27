@@ -1,0 +1,136 @@
+/* Dream Desktop — Boot Screen & Smooth Micro-Interactions */
+.boot-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-boot);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: radial-gradient(circle at 50% 42%, #131232 0%, #060914 68%);
+  color: #eef2ff;
+  transition: opacity 400ms var(--ease-out), visibility 400ms var(--ease-out);
+}
+
+.boot-screen.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.boot-logo {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+}
+
+.boot-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--accent-2);
+  border-right-color: var(--accent);
+  animation: ddSpin 1.15s linear infinite;
+}
+
+.boot-core {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 28px rgba(var(--accent-rgb), 0.72);
+  animation: ddPulse 1.8s ease-in-out infinite;
+}
+
+.boot-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.boot-subtitle {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.boot-progress {
+  width: 190px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.boot-progress-bar {
+  width: 45%;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  animation: ddBootLoad 1.1s var(--ease-out) infinite;
+}
+
+/* Ambient lighting subtle drift */
+.ambient-orb-1 {
+  animation: ddDrift1 22s ease-in-out infinite alternate;
+}
+
+.ambient-orb-2 {
+  animation: ddDrift2 26s ease-in-out infinite alternate;
+}
+
+.ambient-orb-3 {
+  animation: ddDrift3 28s ease-in-out infinite alternate;
+}
+
+@keyframes ddSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ddPulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.9; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes ddBootLoad {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+
+@keyframes ddPopIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ddSlideUp {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ddStartIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+@keyframes ddWindowOpen {
+  from { opacity: 0; transform: scale(0.94) translateY(12px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes ddDrift1 {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(5vw, 4vh) scale(1.08); }
+}
+
+@keyframes ddDrift2 {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(-4vw, 6vh) scale(1.05); }
+}
+
+@keyframes ddDrift3 {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(4vw, -5vh) scale(1.1); }
+}
