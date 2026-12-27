@@ -1,0 +1,159 @@
+/* Dream Desktop — Floating Glass Application Windows */
+.windows-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-windows-base);
+  pointer-events: none;
+}
+
+.dd-window {
+  position: fixed;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: rgba(12, 18, 36, var(--glass-opacity));
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  transition: box-shadow var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out), transform var(--dur-med) var(--ease-out);
+  transform-origin: center bottom;
+  animation: ddWindowOpen var(--dur-med) var(--ease-out);
+}
+
+.dd-window.is-focused {
+  border-color: rgba(var(--accent-rgb), 0.52);
+  box-shadow: var(--shadow-window-active);
+}
+
+.dd-window.is-minimized {
+  opacity: 0;
+  transform: scale(0.84) translateY(48px);
+  pointer-events: none;
+}
+
+.dd-window.is-maximized {
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  transition: left var(--dur-med) var(--ease-out), top var(--dur-med) var(--ease-out), width var(--dur-med) var(--ease-out), height var(--dur-med) var(--ease-out), border-radius var(--dur-med) var(--ease-out);
+}
+
+.dd-window.is-dragging,
+.dd-window.is-resizing {
+  transition: none !important;
+  will-change: left, top, width, height;
+}
+
+/* Window appearance customization */
+[data-window-style='solid'] .dd-window {
+  background: var(--bg-midnight);
+  backdrop-filter: none;
+}
+
+[data-window-style='crisp'] .dd-window {
+  border-radius: var(--radius-sm);
+}
+
+[data-window-style='ultra-glass'] .dd-window {
+  background: rgba(12, 18, 36, 0.56);
+  backdrop-filter: blur(26px) saturate(165%);
+}
+
+.dd-window-header {
+  height: var(--window-header-height);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 10px 0 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01));
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.dd-window-header:active {
+  cursor: grabbing;
+}
+
+.dd-window-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dd-window-icon {
+  display: inline-flex;
+  color: var(--icon-tint, var(--accent-2));
+  flex-shrink: 0;
+}
+
+.dd-window-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dd-window-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.win-ctrl-btn {
+  width: 28px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-xs);
+  color: var(--text-secondary);
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.win-ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text-primary);
+}
+
+.win-ctrl-btn.is-close:hover {
+  background: rgba(239, 68, 68, 0.85);
+  color: #ffffff;
+}
+
+.dd-window-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  position: relative;
+}
+
+/* Resize handles */
+.win-resize-handle {
+  position: absolute;
+  z-index: 6;
+  touch-action: none;
+}
+
+.win-resize-n { top: -3px; left: 10px; right: 10px; height: 7px; cursor: ns-resize; }
+.win-resize-s { bottom: -3px; left: 10px; right: 10px; height: 7px; cursor: ns-resize; }
+.win-resize-e { right: -3px; top: 10px; bottom: 10px; width: 7px; cursor: ew-resize; }
+.win-resize-w { left: -3px; top: 10px; bottom: 10px; width: 7px; cursor: ew-resize; }
+.win-resize-ne { top: -3px; right: -3px; width: 12px; height: 12px; cursor: nesw-resize; }
+.win-resize-nw { top: -3px; left: -3px; width: 12px; height: 12px; cursor: nwse-resize; }
+.win-resize-se { bottom: -3px; right: -3px; width: 14px; height: 14px; cursor: nwse-resize; }
+.win-resize-sw { bottom: -3px; left: -3px; width: 12px; height: 12px; cursor: nesw-resize; }
+
+.dd-window.is-maximized .win-resize-handle {
+  display: none;
+}
