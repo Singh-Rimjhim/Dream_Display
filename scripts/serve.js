@@ -30,10 +30,15 @@ const MIME_TYPES = {
 };
 
 function resolveSafePath(urlPath) {
-  const cleanUrl = decodeURIComponent((urlPath || '/').split('?')[0]);
+  let cleanUrl;
+  try {
+    cleanUrl = decodeURIComponent((urlPath || '/').split('?')[0]);
+  } catch {
+    return null;
+  }
   const relative = cleanUrl === '/' ? 'index.html' : cleanUrl.replace(/^\/+/, '');
   const resolved = path.resolve(ROOT_DIR, relative);
-  if (!resolved.startsWith(ROOT_DIR)) {
+  if (resolved !== ROOT_DIR && !resolved.startsWith(ROOT_DIR + path.sep)) {
     return null;
   }
   return resolved;
