@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-accent="violet" data-motion="full" data-icon-style="glass" data-dock-pos="bottom">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Dream Desktop — A futuristic, customizable personal web-based desktop environment." />
+  <meta name="theme-color" content="#070a14" />
+  <title>Dream Desktop</title>
+
+  <link rel="stylesheet" href="src/styles/tokens.css" />
+  <link rel="stylesheet" href="src/styles/base.css" />
+  <link rel="stylesheet" href="src/styles/typography.css" />
+  <link rel="stylesheet" href="src/styles/themes.css" />
+  <link rel="stylesheet" href="src/styles/desktop.css" />
+  <link rel="stylesheet" href="src/styles/menus.css" />
+  <link rel="stylesheet" href="src/styles/taskbar.css" />
+  <link rel="stylesheet" href="src/styles/windows.css" />
+  <link rel="stylesheet" href="src/styles/widgets.css" />
+  <link rel="stylesheet" href="src/styles/apps-wallpaper.css" />
+  <link rel="stylesheet" href="src/styles/apps-explorer.css" />
+  <link rel="stylesheet" href="src/styles/apps-notes.css" />
+  <link rel="stylesheet" href="src/styles/apps-calc.css" />
+  <link rel="stylesheet" href="src/styles/apps-music.css" />
+  <link rel="stylesheet" href="src/styles/apps-gallery.css" />
+  <link rel="stylesheet" href="src/styles/apps-terminal.css" />
+  <link rel="stylesheet" href="src/styles/apps-monitor.css" />
+  <link rel="stylesheet" href="src/styles/apps-calendar.css" />
+  <link rel="stylesheet" href="src/styles/apps-focus.css" />
+  <link rel="stylesheet" href="src/styles/apps-settings.css" />
+  <link rel="stylesheet" href="src/styles/animations.css" />
+  <link rel="stylesheet" href="src/styles/a11y.css" />
+  <link rel="stylesheet" href="src/styles/responsive.css" />
+</head>
+<body>
+  <a class="skip-link" href="#icons-layer">Skip to desktop icons</a>
+
+  <!-- Boot splash overlay -->
+  <div id="boot-screen" class="boot-screen" role="status" aria-live="polite" aria-label="Loading Dream Desktop">
+    <div class="boot-logo" aria-hidden="true">
+      <div class="boot-ring"></div>
+      <div class="boot-core"></div>
+    </div>
+    <p class="boot-title">Dream Desktop</p>
+    <p class="boot-subtitle">Initializing personal workspace&hellip;</p>
+    <div class="boot-progress" aria-hidden="true"><div class="boot-progress-bar"></div></div>
+  </div>
+
+  <!-- Main Desktop Environment -->
+  <div id="desktop" class="desktop" role="application" aria-label="Dream Desktop environment">
+    <!-- Layered Wallpaper & Ambient Lighting -->
+    <div id="wallpaper-layer" class="wallpaper-layer" aria-hidden="true">
+      <div id="wallpaper-gradient" class="wallpaper-gradient"></div>
+      <div id="wallpaper-image" class="wallpaper-image"></div>
+      <canvas id="wallpaper-canvas" class="wallpaper-canvas"></canvas>
+      <div class="ambient-orb ambient-orb-1"></div>
+      <div class="ambient-orb ambient-orb-2"></div>
+      <div class="ambient-orb ambient-orb-3"></div>
+      <div class="wallpaper-vignette"></div>
+    </div>
+
+    <!-- Optional ambient focus mode overlay -->
+    <div id="focus-ambient-layer" class="focus-ambient-layer" aria-hidden="true"></div>
+
+    <!-- Desktop Icons Layer -->
+    <main id="icons-layer" class="icons-layer" aria-label="Desktop icons" tabindex="-1"></main>
+
+    <!-- Desktop Selection Marquee -->
+    <div id="selection-marquee" class="selection-marquee" hidden aria-hidden="true"></div>
+
+    <!-- Desktop Widgets Layer -->
+    <section id="widgets-layer" class="widgets-layer" aria-label="Desktop widgets"></section>
+
+    <!-- Application Windows Layer -->
+    <section id="windows-layer" class="windows-layer" aria-label="Application windows"></section>
+
+    <!-- Taskbar / Dock -->
+    <footer id="taskbar" class="taskbar" role="toolbar" aria-label="Desktop dock and system tray">
+      <div class="taskbar-left">
+        <button id="start-btn" class="taskbar-btn start-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="start-menu" title="Start Menu (Alt+Space / Ctrl+Esc)">
+          <span class="start-glyph" aria-hidden="true"></span>
+          <span class="sr-only">Open application launcher</span>
+        </button>
+        <button id="search-btn" class="taskbar-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="search-overlay" title="Search (Ctrl+K)">
+          <span data-icon="search"></span>
+          <span class="sr-only">Search apps, files, notes, and events</span>
+        </button>
+      </div>
+
+      <nav id="taskbar-apps" class="taskbar-apps" aria-label="Pinned and running applications"></nav>
+
+      <div class="taskbar-right">
+        <button id="quick-settings-btn" class="taskbar-btn tray-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="quick-settings" title="Quick Settings">
+          <span data-icon="sliders"></span>
+          <span class="sr-only">Open quick settings</span>
+        </button>
+        <button id="notif-btn" class="taskbar-btn tray-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="notification-center" title="Notification Center">
+          <span data-icon="bell"></span>
+          <span id="notif-badge" class="notif-badge" hidden>0</span>
+          <span class="sr-only">Open notifications</span>
+        </button>
+        <button id="clock-btn" class="taskbar-clock" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="clock-popover" title="Calendar &amp; Clock">
+          <span id="clock-time" class="clock-time">--:--</span>
+          <span id="clock-date" class="clock-date">---</span>
+        </button>
+        <button id="show-desktop-btn" class="taskbar-peek" type="button" title="Minimize all windows (Alt+D)" aria-label="Minimize all windows"></button>
+      </div>
+    </footer>
+
+    <!-- Start Menu / Application Launcher -->
+    <aside id="start-menu" class="popover-panel start-menu" role="dialog" aria-modal="false" aria-label="Application launcher" hidden></aside>
+
+    <!-- Global Search Overlay -->
+    <div id="search-overlay" class="search-overlay" role="dialog" aria-modal="true" aria-label="Global search" hidden></div>
+
+    <!-- Notification Center -->
+    <aside id="notification-center" class="popover-panel notification-center" role="region" aria-label="Notification center" hidden></aside>
+
+    <!-- Quick Settings Panel -->
+    <aside id="quick-settings" class="popover-panel quick-settings" role="region" aria-label="Quick settings" hidden></aside>
+
+    <!-- Clock & Mini Calendar Popover -->
+    <aside id="clock-popover" class="popover-panel clock-popover" role="region" aria-label="Clock and mini calendar" hidden></aside>
+
+    <!-- Dynamic Context Menu -->
+    <div id="context-menu" class="context-menu" role="menu" aria-label="Context menu" hidden></div>
+
+    <!-- Modal Dialog Root -->
+    <div id="modal-root" class="modal-root" hidden></div>
+
+    <!-- Live Toast Region -->
+    <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
+  </div>
+
+  <noscript>
+    <div class="noscript-banner">Dream Desktop requires JavaScript enabled to run the interactive workspace.</div>
+  </noscript>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
