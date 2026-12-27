@@ -1,0 +1,230 @@
+// File Explorer Application (virtual browser-local filesystem)
+import { iconSvg } from '../ui/icons.js';
+import { escapeHtml, formatBytes, formatDateTime } from '../core/dom.js';
+import { VFS_ROOT_ID } from '../core/vfs.js';
+
+export function mountFileExplorer(container, ctx = {}) {
+  const { vfs, modal, notify, payload } = ctx;
+  let currentFolderId = payload?.folderId || VFS_ROOT_ID;
+  let viewMode = 'grid'; // 'grid' | 'list'
+  let inTrash = false;
+  let selectedId = null;
+  let sortBy = 'name'; // 'name' | 'type' | 'date' | 'size'
+  let searchQuery = '';
+  let clipboard = null; // { mode: 'copy' | 'cut', id }
+  let editingFileId = payload?.openFileId || null;
+
+  function sortItems(items) {
+    return [...items].sort((a, b) => {
+      if (a.type !== b.type && sortBy !== 'type') return a.type === 'folder' ? -1 : 1;
+      if (sortBy === 'date') return (b.updatedAt || 0) - (a.updatedAt || 0);
+      if (sortBy === 'size') return vfs.getNodeSize(b) - vfs.getNodeSize(a);
+      if (sortBy === 'type') return a.type.localeCompare(b.type) || a.name.localeCompare(b.name);
+      return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    });
+  }
+
+  function getDisplayedItems() {
+    if (inTrash) {
+      const trashed = vfs.getTrashed();
+      return searchQuery
+        ? trashed.filter((n) => n.name.toLowerCase().includes(searchQuery.toLowerCase()))
+        : sortItems(trashed);
+    }
+    if (searchQuery.trim()) {
+      return sortItems(vfs.search(searchQuery));
+    }
+    return sortItems(vfs.getChildren(currentFolderId));
+  }
+
+  function render() {
+    if (editingFileId) {
+      renderEditor(editingFileId);
+      return;
+    }
+
+    const items = getDisplayedItems();
+    const crumbs = inTrash
+      ? [{ id: '__trash__', name: 'Recycle Bin' }]
+      : vfs.getBreadcrumbs(currentFolderId);
+    const trashCount = vfs.getTrashed().length;
+    const selected = selectedId ? vfs.getNode(selectedId) : null;
+
+    container.innerHTML = `
+      <div class="fe-root">
+        <div class="fe-toolbar">
+          <button type="button" class="dd-btn dd-btn-icon dd-btn-sm" data-fe-up title="Up folder" aria-label="Go up one folder" ${inTrash || currentFolderId === VFS_ROOT_ID ? 'disabled' : ''}>${iconSvg('arrow-up', 14)}</button>
+          <div class="fe-breadcrumbs" aria-label="Current path">
+            ${crumbs.map((c, idx) => `
+              ${idx > 0 ? '<span class="text-muted">/</span>' : ''}
+              <button type="button" class="fe-crumb${idx === crumbs.length - 1 ? ' is-current' : ''}" data-fe-crumb="${c.id}">${escapeHtml(c.name)}</button>
+            `).join('')}
+          </div>
+          <input class="dd-input" style="width:150px;padding:5px 9px;font-size:12px" type="search" data-fe-search value="${escapeHtml(searchQuery)}" placeholder="Search..." aria-label="Search virtual files" />
+          <select class="dd-select" style="width:94px;padding:5px 6px;font-size:12px" data-fe-sort aria-label="Sort files">
+            <option value="name" ${sortBy === 'name' ? 'selected' : ''}>Name</option>
+            <option value="date" ${sortBy === 'date' ? 'selected' : ''}>Date</option>
+            <option value="size" ${sortBy === 'size' ? 'selected' : ''}>Size</option>
+            <option value="type" ${sortBy === 'type' ? 'selected' : ''}>Type</option>
+          </select>
+          <button type="button" class="dd-btn dd-btn-icon dd-btn-sm" data-fe-view title="Toggle Grid/List view" aria-label="Switch to ${viewMode === 'grid' ? 'list' : 'grid'} view">${iconSvg(viewMode === 'grid' ? 'list' : 'grid', 14)}</button>
+        </div>
+
+        <div class="fe-toolbar" data-fe-actions style="padding:6px 12px;background:rgba(0,0,0,0.12)"></div>
+
+        <div class="fe-body">
+          <aside class="fe-sidebar" aria-label="Virtual locations">
+            <button type="button" class="fe-side-item${!inTrash && currentFolderId === VFS_ROOT_ID ? ' is-active' : ''}" data-fe-nav="${VFS_ROOT_ID}">${iconSvg('home', 15)}<span>Dream Home</span></button>
+            <button type="button" class="fe-side-item${!inTrash && currentFolderId === 'fld_docs' ? ' is-active' : ''}" data-fe-nav="fld_docs">${iconSvg('folder', 15)}<span>Documents</span></button>
+            <button type="button" class="fe-side-item${!inTrash && currentFolderId === 'fld_proj' ? ' is-active' : ''}" data-fe-nav="fld_proj">${iconSvg('folder', 15)}<span>Projects</span></button>
+            <button type="button" class="fe-side-item${!inTrash && currentFolderId === 'fld_notes' ? ' is-active' : ''}" data-fe-nav="fld_notes">${iconSvg('folder', 15)}<span>Notes Archive</span></button>
+            <div style="height:1px;background:var(--border-subtle);margin:6px 4px"></div>
+            <button type="button" class="fe-side-item${inTrash ? ' is-active' : ''}" data-fe-trash>${iconSvg('trash', 15)}<span>Recycle Bin${trashCount ? ` (${trashCount})` : ''}</span></button>
+            <div style="margin-top:auto;padding:8px 6px" class="text-xs text-muted">Virtual browser storage only.</div>
+          </aside>
+
+          <section class="fe-main" aria-label="Folder contents">
+            ${items.length
+              ? (viewMode === 'grid' ? renderGrid(items) : renderList(items))
+              : `<div class="dd-empty">${iconSvg(inTrash ? 'trash' : 'folder-open', 28)}<span>${inTrash ? 'Recycle Bin is empty.' : (searchQuery ? 'No matching files found.' : 'This folder is empty.')}</span></div>`
+            }
+          </section>
+        </div>
+
+        <footer class="fe-status">
+          <span>${items.length} item${items.length === 1 ? '' : 's'}${selected ? ` &middot; Selected: ${escapeHtml(selected.name)} (${formatBytes(vfs.getNodeSize(selected))})` : ''}</span>
+          <span>${clipboard ? `Clipboard (${clipboard.mode}): ${escapeHtml(vfs.getNode(clipboard.id)?.name || 'item')}` : 'Virtual FS · LocalStorage'}</span>
+        </footer>
+      </div>
+    `;
+
+    bindEvents();
+  }
+
+  function renderGrid(items) {
+    return `
+      <div class="fe-grid">
+        ${items.map((item) => `
+          <div class="fe-tile${selectedId === item.id ? ' is-selected' : ''}" data-fe-item="${item.id}" role="button" tabindex="0" aria-selected="${selectedId === item.id}">
+            <span style="color:${item.type === 'folder' ? '#38bdf8' : '#a78bfa'}">${iconSvg(item.type === 'folder' ? 'folder' : 'file-text', 32)}</span>
+            <span class="fe-tile-name">${escapeHtml(item.name)}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderList(items) {
+    return `
+      <div class="fe-list">
+        <div class="fe-list-row fe-list-head"><span>Name</span><span>Size</span><span>Modified</span></div>
+        ${items.map((item) => `
+          <div class="fe-list-row${selectedId === item.id ? ' is-selected' : ''}" data-fe-item="${item.id}" role="button" tabindex="0" aria-selected="${selectedId === item.id}">
+            <span class="fe-list-name" style="color:${item.type === 'folder' ? '#38bdf8' : '#a78bfa'}">
+              ${iconSvg(item.type === 'folder' ? 'folder' : 'file-text', 16)}
+              <span style="color:var(--text-primary)">${escapeHtml(item.name)}</span>
+            </span>
+            <span class="text-muted">${item.type === 'folder' ? 'Folder' : formatBytes(vfs.getNodeSize(item))}</span>
+            <span class="text-muted">${formatDateTime(item.updatedAt)}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderEditor() {}
+
+  function bindEvents() {
+    container.querySelector('[data-fe-up]')?.addEventListener('click', () => {
+      const curr = vfs.getNode(currentFolderId);
+      if (curr?.parentId) {
+        currentFolderId = curr.parentId;
+        selectedId = null;
+        render();
+      }
+    });
+
+    container.querySelectorAll('[data-fe-crumb]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.feCrumb === '__trash__') return;
+        inTrash = false;
+        searchQuery = '';
+        currentFolderId = btn.dataset.feCrumb;
+        selectedId = null;
+        render();
+      });
+    });
+
+    container.querySelectorAll('[data-fe-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!vfs.getNode(btn.dataset.feNav)) return;
+        inTrash = false;
+        searchQuery = '';
+        currentFolderId = btn.dataset.feNav;
+        selectedId = null;
+        render();
+      });
+    });
+
+    container.querySelector('[data-fe-trash]')?.addEventListener('click', () => {
+      inTrash = true;
+      searchQuery = '';
+      selectedId = null;
+      render();
+    });
+
+    container.querySelector('[data-fe-view]')?.addEventListener('click', () => {
+      viewMode = viewMode === 'grid' ? 'list' : 'grid';
+      render();
+    });
+
+    container.querySelector('[data-fe-sort]')?.addEventListener('change', (e) => {
+      sortBy = e.target.value;
+      render();
+    });
+
+    const searchInput = container.querySelector('[data-fe-search]');
+    searchInput?.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const next = container.querySelector('[data-fe-search]');
+      if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+    });
+
+    container.querySelectorAll('[data-fe-item]').forEach((el) => {
+      const id = el.dataset.feItem;
+      el.addEventListener('click', () => {
+        selectedId = id;
+        render();
+      });
+      const openItem = () => {
+        const node = vfs.getNode(id);
+        if (!node || inTrash) return;
+        if (node.type === 'folder') {
+          currentFolderId = node.id;
+          selectedId = null;
+          searchQuery = '';
+          render();
+        } else {
+          editingFileId = node.id;
+          render();
+        }
+      };
+      el.addEventListener('dblclick', openItem);
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') openItem();
+      });
+    });
+  }
+
+  render();
+
+  return {
+    onPayload(next) {
+      if (next?.openFileId) editingFileId = next.openFileId;
+      if (next?.folderId) { currentFolderId = next.folderId; inTrash = false; }
+      render();
+    }
+  };
+}
