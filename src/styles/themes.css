@@ -90,3 +90,62 @@
 [data-theme='light'] .context-menu-item.is-danger {
   color: #b91c1c;
 }
+
+/* Accent Color Presets */
+[data-accent='violet'] {
+  --accent: #8b5cf6;
+  --accent-2: #22d3ee;
+  --accent-rgb: 139, 92, 246;
+  --accent-2-rgb: 34, 211, 238;
+}
+
+[data-accent='cyan'] {
+  --accent: #06b6d4;
+  --accent-2: #818cf8;
+  --accent-rgb: 6, 182, 212;
+  --accent-2-rgb: 129, 140, 248;
+}
+
+[data-accent='emerald'] {
+  --accent: #10b981;
+  --accent-2: #38bdf8;
+  --accent-rgb: 16, 185, 129;
+  --accent-2-rgb: 56, 189, 248;
+}
+
+[data-accent='rose'] {
+  --accent: #f43f5e;
+  --accent-2: #a855f7;
+  --accent-rgb: 244, 63, 94;
+  --accent-2-rgb: 168, 85, 247;
+}
+
+[data-accent='amber'] {
+  --accent: #f59e0b;
+  --accent-2: #f472b6;
+  --accent-rgb: 245, 158, 11;
+  --accent-2-rgb: 244, 114, 182;
+}
+
+[data-accent='blue'] {
+  --accent: #3b82f6;
+  --accent-2: #22d3ee;
+  --accent-rgb: 59, 130, 246;
+  --accent-2-rgb: 34, 211, 238;
+}
+
+/* Re-derive dependent accent tokens for whichever preset/custom accent is active */
+[data-accent] {
+  --accent-soft: rgba(var(--accent-rgb), 0.2);
+  --accent-glow: rgba(var(--accent-rgb), 0.42);
+  --accent-border: rgba(var(--accent-rgb), 0.56);
+}
+
+/* Light theme window appearance variants */
+[data-theme='light'][data-window-style='solid'] .dd-window {
+  background: #f8fafc;
+}
+
+[data-theme='light'][data-window-style='ultra-glass'] .dd-window {
+  background: rgba(255, 255, 255, 0.58);
+}
