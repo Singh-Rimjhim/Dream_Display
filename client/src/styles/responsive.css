@@ -1,0 +1,119 @@
+/* Dream Desktop — Responsive Layout (Tablet & Mobile Viewports) */
+@media (max-width: 900px) {
+  .widgets-layer {
+    opacity: 0.92;
+  }
+
+  .dd-widget {
+    width: 210px;
+    padding: 10px 12px;
+  }
+
+  .ws-layout,
+  .fe-body,
+  .notes-layout,
+  .cal-layout,
+  .fm-root,
+  .set-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .ws-sidebar,
+  .fe-sidebar,
+  .notes-sidebar,
+  .cal-side,
+  .fm-history,
+  .set-nav {
+    border-right: 0;
+    border-left: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    max-height: 180px;
+  }
+
+  .fe-sidebar,
+  .set-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-height: none;
+    white-space: nowrap;
+  }
+
+  .fe-sidebar .text-xs {
+    display: none;
+  }
+
+  .mon-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --taskbar-height: 54px;
+    --taskbar-gap: 6px;
+    --icon-size: 62px;
+    --icon-cell: 84px;
+    --icon-font-size: 11px;
+  }
+
+  /* Keep mobile view clean by hiding floating widgets unless toggled in a wide viewport */
+  .widgets-layer {
+    display: none;
+  }
+
+  .taskbar {
+    width: calc(100vw - 12px);
+    padding: 0 6px;
+    gap: 4px;
+  }
+
+  .taskbar-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .taskbar-clock {
+    padding: 3px 6px;
+  }
+
+  .clock-date,
+  .taskbar-peek {
+    display: none;
+  }
+
+  .dd-window {
+    left: 6px !important;
+    top: 6px !important;
+    width: calc(100vw - 12px) !important;
+    height: calc(100vh - var(--taskbar-height) - var(--taskbar-gap) - 16px) !important;
+    border-radius: var(--radius-md);
+  }
+
+  .win-resize-handle {
+    display: none;
+  }
+
+  .start-menu,
+  .notification-center,
+  .quick-settings,
+  .clock-popover {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    transform: none;
+  }
+
+  .fe-list-row {
+    grid-template-columns: 1fr 76px;
+  }
+
+  .fe-list-row > :last-child {
+    display: none;
+  }
+
+  .search-overlay {
+    padding-top: 6vh;
+  }
+}

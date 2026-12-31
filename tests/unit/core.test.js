@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { evaluateExpression } from '../../src/core/calculatorEngine.js';
-import { VirtualFileSystem, VFS_ROOT_ID, createDefaultVfs } from '../../src/core/vfs.js';
-import { buildSearchResults } from '../../src/core/searchIndex.js';
-import { validateBackupPayload, buildBackupPayload } from '../../src/core/backup.js';
-import { formatTimerSeconds } from '../../src/core/focusTimer.js';
-import { mergePrefs, DEFAULT_PREFS } from '../../src/core/state.js';
-import { escapeHtml, formatBytes, clamp } from '../../src/core/dom.js';
+import { evaluateExpression } from '../../client/src/core/calculatorEngine.js';
+import { VirtualFileSystem, VFS_ROOT_ID, createDefaultVfs } from '../../client/src/core/vfs.js';
+import { buildSearchResults } from '../../client/src/core/searchIndex.js';
+import { validateBackupPayload, buildBackupPayload } from '../../client/src/core/backup.js';
+import { formatTimerSeconds } from '../../client/src/core/focusTimer.js';
+import { mergePrefs, DEFAULT_PREFS } from '../../client/src/core/state.js';
+import { escapeHtml, formatBytes, clamp } from '../../client/src/core/dom.js';
 
 test('calculator evaluates arithmetic, precedence, parentheses, and unary signs', () => {
   assert.deepEqual(evaluateExpression('2 + 3 * 4'), { ok: true, value: '14' });

@@ -4,10 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { APP_REGISTRY } from '../../src/core/appRegistry.js';
-import { WALLPAPER_PRESETS } from '../../src/core/wallpaperEngine.js';
-import { WIDGET_CATALOG } from '../../src/core/widgetManager.js';
-import { hasIcon } from '../../src/ui/icons.js';
+import { APP_REGISTRY } from '../../client/src/core/appRegistry.js';
+import { WALLPAPER_PRESETS } from '../../client/src/core/wallpaperEngine.js';
+import { WIDGET_CATALOG } from '../../client/src/core/widgetManager.js';
+import { hasIcon } from '../../client/src/ui/icons.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -33,16 +33,16 @@ test('every widget has a valid icon and unique id', () => {
   assert.equal(WIDGET_CATALOG.length, 7);
 });
 
-test('all stylesheet and module references in index.html exist on disk', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const refs = [
-    ...html.matchAll(/href="(src\/[^"]+)"/g),
-    ...html.matchAll(/src="(src\/[^"]+)"/g)
-  ].map((m) => m[1]);
+test('all 23 stylesheet imports in client/src/main.jsx exist on disk', () => {
+  const mainSrc = fs.readFileSync(path.join(ROOT, 'client/src/main.jsx'), 'utf8');
+  const cssRefs = [...mainSrc.matchAll(/import\s+['"]\.\/styles\/([^'"]+\.css)['"]/g)].map((m) => m[1]);
 
-  assert.ok(refs.length > 10);
-  for (const rel of refs) {
-    assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing asset referenced by index.html: ${rel}`);
+  assert.equal(cssRefs.length, 23, `Expected 23 CSS imports, got ${cssRefs.length}`);
+  for (const file of cssRefs) {
+    assert.ok(
+      fs.existsSync(path.join(ROOT, 'client/src/styles', file)),
+      `Missing stylesheet imported by client/src/main.jsx: ${file}`
+    );
   }
 });
 

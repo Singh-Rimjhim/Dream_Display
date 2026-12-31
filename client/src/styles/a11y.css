@@ -1,0 +1,68 @@
+/* Dream Desktop — Accessibility & Reduced Motion */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 14px;
+  z-index: 3000;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top var(--dur-fast) var(--ease-out);
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+.desktop-icon:focus-visible,
+.taskbar-btn:focus-visible,
+.dd-btn:focus-visible,
+.win-ctrl-btn:focus-visible,
+.start-app-tile:focus-visible,
+.search-item:focus-visible,
+.cal-cell:focus-visible,
+.ws-card:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+/* Explicit in-app reduced motion toggle */
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+[data-motion='reduced'] .ambient-orb {
+  animation: none !important;
+}
+
+/* Respect OS-level prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .dd-window,
+  .taskbar,
+  .popover-panel,
+  .dd-widget {
+    border: 1px solid CanvasText;
+  }
+}

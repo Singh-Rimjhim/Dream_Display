@@ -1,78 +1,165 @@
-# Dream Desktop
+# Dream Desktop (MERN Edition)
 
-A futuristic, customizable personal web-based desktop environment built with **vanilla HTML5, CSS3, and ES6+ JavaScript** — zero runtime dependencies, zero build step required.
-
----
-
-## Screenshots
-
-> Add your screenshots to `docs/screenshots/` after running the app locally.
-
-- `docs/screenshots/desktop-dark.png` — Dark glassmorphism desktop with floating widgets & dock *(placeholder)*
-- `docs/screenshots/wallpaper-studio.png` — Wallpaper Studio with live preview & custom gradients *(placeholder)*
-- `docs/screenshots/apps-multitask.png` — Multiple overlapping application windows *(placeholder)*
+A futuristic, customizable personal web-based desktop environment upgraded to the **MERN stack** (**MongoDB, Express.js, React 19, Node.js**) while preserving the original visual identity, 23 stylesheets, 11 built-in apps, 7 widgets, animations, keyboard shortcuts, and full offline/local-only browser usability.
 
 ---
 
-## Features & Checklist
+## Architecture Overview
+
+```text
+Dream_Display/
+├── client/                     # React 19 + Vite 8 frontend
+│   ├── index.html
+│   ├── vite.config.js
+│   └── src/
+│       ├── main.jsx            # Entry point (loads all 23 original stylesheets in exact order)
+│       ├── App.jsx             # Desktop shell, BootScreen, WindowFrame layer, popovers
+│       ├── api/client.js       # Fetch client for /api/v1 (in-memory Bearer token only)
+│       ├── context/            # DesktopContext (state, WM, VFS, sync, auth, modals, toasts)
+│       ├── components/         # Shell UI (Taskbar, StartMenu, SearchOverlay, Dock, etc.)
+│       ├── apps/               # 11 React desktop applications
+│       ├── widgets/            # 7 interactive draggable widgets
+│       ├── core/               # Shared domain logic (VFS, calculator parser, search, backup)
+│       ├── ui/icons.js         # Static SVG icon definitions
+│       └── styles/             # All 23 preserved CSS stylesheets
+├── server/                     # Express 5 + Mongoose 9 backend
+│   ├── index.js                # Entry point (API + static serving / Vite dev middleware)
+│   ├── app.js                  # Express app factory (Helmet, CORS, rate limit, /api/v1)
+│   ├── config/                 # Validated env config & MongoDB connection manager
+│   ├── models/index.js         # Mongoose schemas & indexes
+│   ├── middleware/index.js     # requireDb, requireAuth, rate limiters, logger, errorHandler
+│   ├── routes/                 # health, auth, workspace, preferences, vfs, notes, events, etc.
+│   ├── utils/                  # scrypt crypto, Zod 4 validation, default workspace seeds
+│   └── tests/api.test.js       # Backend API, crypto, and validation tests
+├── docs/
+│   └── MIGRATION_PLAN.md       # Repository audit, architecture, API, security & rollback plan
+├── scripts/
+│   └── check-syntax.js         # Node --check verification across JS modules
+├── tests/
+│   ├── unit/core.test.js
+│   ├── integration/workflows.test.js
+│   └── e2e/smoke.js
+├── .env.example                # Environment variable placeholders (no secrets)
+└── package.json
+```
+
+> Note: Original vanilla files (`index.html`, `src/`, `scripts/serve.js`) may remain in the repository root as a reference/rollback point until you choose to remove them; see `docs/MIGRATION_PLAN.md`.
+
+---
+
+## Preserved Features
 
 ### Desktop Environment
-- [x] Desktop icons with click/multi-select, marquee drag selection, double-click launch, and arrow-key navigation
-- [x] Drag-and-drop icon positioning with optional grid snapping & layout reset
-- [x] Right-click context menus (blank desktop, icons, taskbar app buttons)
-- [x] Floating glass taskbar/dock (bottom, top, or left edge) with running/active indicators
-- [x] Start Menu application launcher with search and category filtering
-- [x] Multi-window manager with focus/z-index stacking, dragging, 8-direction resizing, minimize, maximize, restore, close, and viewport clamping
-- [x] Live system clock & date with mini calendar popover
-- [x] Notification center with dismiss controls, unread badge, empty states, and toasts
-- [x] Quick Settings panel (theme, widgets, animations, grid snap, accents)
-- [x] Global search overlay (`Ctrl+K`) across apps, virtual files, notes, and calendar events
+- Desktop icons with click/multi-select, marquee drag selection, double-click launch, arrow-key navigation, drag-and-drop positioning, optional grid snap, and layout reset
+- Right-click context menus (desktop, icons, taskbar app buttons)
+- Floating glass taskbar/dock (bottom, top, or left edge) with running/active indicators
+- Start Menu launcher with search and category filtering
+- Multi-window manager with focus/z-index stacking, dragging, 8-direction resizing, minimize, maximize, restore, close, and viewport clamping
+- Live system clock & date with mini calendar popover
+- Notification center with dismiss controls, unread badge, empty states, and toasts
+- Quick Settings panel (theme, widgets, animations, grid snap, accents)
+- Global search overlay (`Ctrl+K`) across apps, virtual files, notes, and calendar events
 
 ### Built-in Applications (11)
-- [x] **File Explorer** — Virtual browser-local filesystem with folder creation, navigation, breadcrumbs, rename, text editor (`Ctrl+S`), copy/cut/paste/move, grid/list views, search, sort, properties, and Recycle Bin with restore
-- [x] **Notes** — Create, edit, rename, delete, search, pin notes, timestamps, and autosave
-- [x] **Calculator** — Safe custom recursive-descent parser (no `eval`), keyboard input, and error handling
-- [x] **Music Player** — Local user-selected audio files only (play, pause, seek, volume, mute, playlist management; no copyrighted audio bundled)
-- [x] **Gallery** — Import images into IndexedDB, browse thumbnails, zoom viewer, and keyboard navigation (`←`/`→`/`+`/`-`)
-- [x] **Terminal** — Explicitly **simulated** harmless commands (`help`, `about`, `apps`, `open`, `ls`, `date`, `time`, `echo`, `whoami`, `uname`, `theme`, `history`, `clear`) with history
-- [x] **System Monitor** — Explicitly **simulated** CPU, memory, and battery telemetry with live canvas chart
-- [x] **Calendar & Clock** — Monthly calendar, live clock, and persistent local event CRUD
-- [x] **Focus Mode** — Pomodoro timer, configurable focus/break durations, task input, optional ambient overlay, and persistent session log
-- [x] **Wallpaper Studio** — Gradient presets, particle/starfield/geometric Canvas animations, custom gradient creator, image upload (IndexedDB), scaling/positioning, live preview, and favorites
-- [x] **Settings** — Dark/light themes, accent presets + custom color picker, window styles, opacity, icon style/size, dock position, widgets, startup apps, shortcuts reference, JSON export/import, and reset with confirmation
+- **File Explorer** — Virtual filesystem with folders, navigation, breadcrumbs, rename, text editor (`Ctrl+S`), copy/cut/paste/move, grid/list views, search, sort, properties, and Recycle Bin with restore
+- **Notes** — Create, edit, rename, delete, search, pin notes, timestamps, and autosave
+- **Calculator** — Safe recursive-descent math parser (no `eval`), keyboard input, and error handling
+- **Music Player** — Local user-selected audio files only (play, pause, seek, volume, mute, playlist; session-only Object URLs)
+- **Gallery** — Import images into IndexedDB, browse thumbnails, zoom viewer, keyboard navigation
+- **Terminal** — Explicitly **simulated** harmless commands (`help`, `about`, `apps`, `open`, `ls`, `date`, `time`, `echo`, `whoami`, `uname`, `theme`, `history`, `clear`, `status`)
+- **System Monitor** — Explicitly **simulated** CPU, memory, and battery telemetry with live canvas chart
+- **Calendar & Clock** — Monthly calendar, live clock, and persistent event CRUD
+- **Focus Mode** — Pomodoro timer, configurable durations, task input, ambient overlay, and session log
+- **Wallpaper Studio** — Gradient presets, particle/starfield/geometric Canvas animations, custom gradient creator, image upload (IndexedDB), scaling/positioning, preview, and favorites
+- **Settings** — Dark/light themes, accent presets + custom color picker, window styles, opacity, icon style/size, dock position, widgets, startup apps, shortcuts reference, JSON export/import, reset with confirmation, **plus Account & Sync** for optional MongoDB cloud sync
 
 ### Desktop Widgets (7)
-- [x] Digital Clock
-- [x] Monthly Calendar
-- [x] Daily Productivity Checklist
-- [x] Quick Notes (autosaved)
-- [x] Focus Timer (synced with Focus Mode)
-- [x] Music Controls (synced with Music Player)
-- [x] Weather (optional legitimate Open-Meteo API; honest unconfigured/offline state, never fabricates weather)
+- Digital Clock, Monthly Calendar, Daily Productivity Checklist, Quick Notes, Focus Timer (synced), Music Controls (synced), and Weather (optional legitimate Open-Meteo API with honest unconfigured/offline states)
 
 ---
 
-## Quick Start on Windows 11
+## New MERN Features
 
-**Prerequisites:** [Node.js](https://nodejs.org/) v18+ (only used for the lightweight local static server and test runner).
+- **Versioned Express 5 API (`/api/v1`)** with Helmet security headers, explicit CORS allowlist, rate limiting, safe structured request logging, centralized error handling, and Zod 4 request validation.
+- **MongoDB / Mongoose 9 Models**: `User`, `Session` (TTL-indexed), `UserPreferences`, `VfsStore`, `Note`, `CalendarEvent`, `ChecklistState`, `QuickNote`, `FocusState`.
+- **Secure Authentication**: Passwords hashed with Node `crypto.scrypt` + random 16-byte salt and `timingSafeEqual` verification; opaque session tokens stored as SHA-256 hashes server-side and held strictly in JavaScript memory on the client (never written to `localStorage`).
+- **Honest Offline Fallback**: When `MONGODB_URI` is unconfigured or unreachable, `/api/v1/health` reports `database.connected: false`, DB-backed routes return HTTP `503`, and the desktop continues working seamlessly using browser `localStorage` and `IndexedDB`.
+- **Account & Sync UI** inside **Settings → Account & Sync** with live database connection status, register/login/logout, and one-click local-to-cloud data migration.
 
-Open VS Code or Windows Terminal inside the project folder and run:
+---
 
-```powershell
-npm start
+## Prerequisites & Local Setup
+
+- **Node.js** v18+ (tested on Node v22)
+- **MongoDB** (optional for local-only mode; required for account auth & cloud sync) — either a local `mongod` instance or a MongoDB Atlas cluster
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Copy the environment template and fill in your values (never commit `.env`):
+   ```bash
+   cp .env.example .env
+   ```
+3. Build the React frontend:
+   ```bash
+   npm run build
+   ```
+4. Start the server (serves both `/api/v1` and the built React client on port `3000`):
+   ```bash
+   npm start
+   ```
+   Then open `http://127.0.0.1:3000`.
+
+### Environment Variables (`.env.example`)
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | `development` or `production` |
+| `PORT` | `3000` | HTTP server port |
+| `HOST` | `0.0.0.0` | Bind interface |
+| `MONGODB_URI` | *(empty)* | MongoDB connection string (leave empty for local-only mode) |
+| `CORS_ORIGIN` | *(empty)* | Comma-separated allowed cross-origin URLs |
+| `SESSION_TTL_HOURS` | `168` | Session expiration lifetime in hours (7 days) |
+| `VITE_API_BASE_URL` | `/api/v1` | Optional override for frontend API base path |
+
+---
+
+## API Endpoints (`/api/v1`)
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/health` | Public | Server & honest MongoDB connection status |
+| `POST` | `/api/v1/auth/register` | Public | Create user account + default workspace + session |
+| `POST` | `/api/v1/auth/login` | Public | Sign in and receive opaque Bearer token |
+| `POST` | `/api/v1/auth/logout` | Bearer | Revoke active session |
+| `GET` | `/api/v1/auth/me` | Bearer | Fetch current signed-in user profile |
+| `GET` | `/api/v1/workspace` | Bearer | Load full synced workspace snapshot |
+| `POST` | `/api/v1/workspace/migrate-local` | Bearer | Upload browser `localStorage` data to MongoDB |
+| `GET/PUT` | `/api/v1/preferences` | Bearer | Read/update desktop preferences |
+| `GET/PUT` | `/api/v1/vfs` | Bearer | Read/replace virtual filesystem nodes |
+| `GET/POST/PUT/DELETE` | `/api/v1/notes` (`/:id`) | Bearer | Notes CRUD |
+| `GET/POST/PUT/DELETE` | `/api/v1/events` (`/:id`) | Bearer | Calendar events CRUD |
+| `GET/PUT` | `/api/v1/checklist` | Bearer | Daily checklist state |
+| `GET/PUT` | `/api/v1/quick-note` | Bearer | Quick Notes widget content |
+| `GET/PUT` | `/api/v1/focus` | Bearer | Focus Mode config & session history |
+
+*All DB-backed routes return HTTP `503` with a clear JSON message when MongoDB is unconfigured or disconnected.*
+
+---
+
+## Scripts & Tests
+
+```bash
+npm run build            # Build React client with Vite -> client/dist
+npm run check            # Syntax check server, client core/api/ui JS, scripts, and tests
+npm run lint             # Alias for check
+npm test                 # Unit, integration, and backend API tests
+npm run test:unit        # Core unit tests only
+npm run test:integration # App/widget/CSS integration tests only
+npm run test:api         # Express API, crypto, and Zod validation tests only
+npm run test:e2e         # Built asset, /api/v1/health, SPA fallback & traversal smoke test
 ```
-
-Then open **http://127.0.0.1:5173** in Chrome, Edge, or Firefox.
-
-You can also run all automated checks and tests:
-
-```powershell
-npm run check      # JS syntax verification across all source/scripts/tests
-npm test           # Unit & integration tests (Node built-in test runner)
-npm run test:e2e   # HTTP server, ES module graph, CSS & path-traversal smoke test
-```
-
-> Tip: You can customize the port with `$env:PORT = 3000; npm start`.
 
 ---
 
@@ -91,81 +178,28 @@ npm run test:e2e   # HTTP server, ES module graph, CSS & path-traversal smoke te
 
 ---
 
-## Local Data Storage
+## Storage Modes
 
-All data stays **locally in your browser** — nothing is transmitted to external servers by default.
-
-- **`localStorage` (`dream_desktop_v1:*`)**:
-  - `prefs` — Theme, accent, dock position, icon layout, wallpaper selection, widget positions/visibility, startup apps, weather coordinates
-  - `vfs` — Virtual folder/file hierarchy and Recycle Bin items
-  - `notes` — Notes list and content
-  - `calendar_events` — Local calendar events
-  - `checklist` — Daily productivity checklist items
-  - `quick_note` — Quick Notes widget text
-  - `focus` — Focus Mode durations, completed counter, and session history
-- **`IndexedDB` (`DreamDesktopDB`)**:
-  - `blobs` store — Uploaded custom wallpaper images and Gallery imported images (up to browser quota)
-- **Session-only Object URLs**:
-  - Local audio files selected in Music Player stay in memory for the current session only and are revoked when removed or on page unload.
-
-You can export or import all `localStorage` data as a schema-validated JSON file via **Settings → Data & Backup**.
+- **Local mode (default, no DB required):** `localStorage` (`dream_desktop_v1:*`) for preferences, VFS, notes, events, checklist, quick notes, and focus data; `IndexedDB` (`DreamDesktopDB`) for uploaded wallpaper and gallery images; in-memory Object URLs for Music Player audio.
+- **Cloud sync mode (when MongoDB is connected and signed in):** Changes sync to MongoDB per user account while keeping a local browser cache. Binary images remain in IndexedDB, and audio files remain session-only.
 
 ---
 
-## Optional Weather API Configuration
+## Deployment Notes
 
-The Weather widget does **not** fabricate live weather data. By default it shows **API Not Configured**.
-
-To enable live weather:
-1. Open **Settings → Widgets** and toggle **Weather** on.
-2. On the desktop Weather widget, click **Configure Location**.
-3. Enter a city label, latitude, longitude, and temperature unit (`°C` / `°F`), then click **Save & Fetch**.
-4. Data is fetched directly from the public [Open-Meteo API](https://open-meteo.com/) (no API key required). If you are offline or blocked, an honest unavailable notice is shown.
-
----
-
-## Project Structure
-
-```text
-Dream_Display/
-├── index.html
-├── package.json
-├── CONTRIBUTING.md
-├── README.md
-├── scripts/
-│   ├── serve.js              # Lightweight Node static server with path-traversal guard
-│   └── check-syntax.js       # Node --check verification across all JS modules
-├── src/
-│   ├── main.js               # Entry point & desktop orchestrator
-│   ├── apps/                 # 11 built-in desktop applications
-│   ├── core/                 # State, storage, IndexedDB, VFS, WM, audio, focus, search, backup
-│   ├── styles/               # Modular CSS (tokens, themes, glassmorphism, apps, a11y, responsive)
-│   ├── ui/                   # Icons, icons grid, taskbar, Start menu, popovers, search, menus
-│   └── widgets/              # 7 interactive desktop widgets
-└── tests/
-    ├── unit/core.test.js
-    ├── integration/workflows.test.js
-    └── e2e/smoke.js
-```
+1. Set `NODE_ENV=production`, `PORT` (provided by host), `MONGODB_URI`, and `CORS_ORIGIN` (if serving client separately) in your hosting provider's environment settings.
+2. Build command: `npm run build`
+3. Start command: `npm start`
+4. Verify `/api/v1/health` returns `database.connected: true` after configuring `MONGODB_URI`.
 
 ---
 
 ## Limitations & Honesty Notes
 
-- **Virtual filesystem only:** File Explorer does not read or modify your Windows files.
-- **Simulated Terminal:** Commands run harmlessly in JavaScript; no real shell access exists.
-- **Simulated System Monitor:** Browsers restrict hardware metrics, so CPU/RAM/battery readouts are procedurally simulated and clearly labeled.
-- **Session audio files:** Browsers cannot silently persist arbitrary disk paths for audio files; re-select local tracks after refreshing.
-- **Wallpaper images in JSON export:** JSON backup exports preferences, files, notes, events, checklist, and focus history, but excludes binary IndexedDB images to keep exports small and fast.
-
-## Troubleshooting
-
-- **Blank page when opening `index.html` directly (`file://`):** ES modules require HTTP. Always launch using `npm start` and open `http://127.0.0.1:5173`.
-- **Storage quota warning:** Delete unused images in Gallery or export and reset data from **Settings → Data & Backup**.
-- **Animations feel distracting:** Enable **Reduced Motion** in Quick Settings or **Settings → Appearance** (system `prefers-reduced-motion` is also honored).
-- **Reset broken layout:** Right-click the desktop and choose **Reset Icon Layout**, or press `Alt+D` to restore windows.
-
----
+- **Virtual filesystem only:** File Explorer operates on an isolated virtual tree, not your local disk.
+- **Simulated Terminal & System Monitor:** Both run harmlessly in browser JavaScript and are clearly labeled.
+- **Session audio files:** Browsers cannot silently persist arbitrary disk paths; re-select tracks after refreshing.
+- **No bundled secrets or fabricated weather/DB states:** Weather requires user-configured coordinates via Open-Meteo; MongoDB status is reported accurately from Mongoose connection state.
 
 ## License
 

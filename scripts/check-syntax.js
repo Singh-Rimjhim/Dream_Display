@@ -10,7 +10,7 @@ const ROOT = path.resolve(__dirname, '..');
 function walk(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === '.git') continue;
+    if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'dist') continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) walk(full, out);
     else if (entry.name.endsWith('.js') || entry.name.endsWith('.mjs')) out.push(full);
@@ -19,7 +19,10 @@ function walk(dir, out = []) {
 }
 
 const files = [
-  ...walk(path.join(ROOT, 'src')),
+  ...walk(path.join(ROOT, 'server')),
+  ...walk(path.join(ROOT, 'client', 'src', 'core')),
+  ...walk(path.join(ROOT, 'client', 'src', 'api')),
+  ...walk(path.join(ROOT, 'client', 'src', 'ui')),
   ...walk(path.join(ROOT, 'scripts')),
   ...walk(path.join(ROOT, 'tests'))
 ];

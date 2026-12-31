@@ -1,0 +1,96 @@
+/* Dream Desktop — Global Design Tokens */
+:root {
+  /* Core Palette (Dark default) */
+  --bg-void: #05070f;
+  --bg-midnight: #0a1022;
+  --bg-surface: rgba(14, 20, 40, 0.72);
+  --bg-surface-strong: rgba(12, 17, 34, 0.88);
+  --bg-surface-elevated: rgba(20, 29, 56, 0.82);
+  --bg-hover: rgba(255, 255, 255, 0.08);
+  --bg-active: rgba(255, 255, 255, 0.14);
+  --bg-input: rgba(7, 11, 24, 0.65);
+
+  /* Text Hierarchy */
+  --text-primary: #eef2ff;
+  --text-secondary: #b6c0de;
+  --text-muted: #8895b8;
+  --text-on-accent: #070a14;
+
+  /* Borders & Dividers */
+  --border-subtle: rgba(180, 200, 255, 0.14);
+  --border-strong: rgba(190, 210, 255, 0.26);
+  --border-highlight: rgba(255, 255, 255, 0.18);
+
+  /* Accent Defaults (Violet + Cyan) */
+  --accent: #8b5cf6;
+  --accent-2: #22d3ee;
+  --accent-rgb: 139, 92, 246;
+  --accent-2-rgb: 34, 211, 238;
+  --accent-soft: rgba(var(--accent-rgb), 0.2);
+  --accent-glow: rgba(var(--accent-rgb), 0.42);
+  --accent-border: rgba(var(--accent-rgb), 0.55);
+
+  /* Semantic Status Colors */
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-info: #38bdf8;
+
+  /* Glassmorphism Parameters */
+  --glass-opacity: 0.74;
+  --glass-blur: 18px;
+  --glass-blur-soft: 12px;
+  --glass-blur-heavy: 24px;
+  --glass-saturate: 140%;
+
+  /* Geometry */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 36px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.58);
+  --shadow-window-active: 0 28px 72px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(var(--accent-rgb), 0.4), 0 0 36px rgba(var(--accent-rgb), 0.14);
+  --shadow-glow: 0 0 22px var(--accent-glow);
+
+  /* Layout */
+  --taskbar-height: 58px;
+  --taskbar-gap: 10px;
+  --window-header-height: 40px;
+  --desktop-padding: 16px;
+  --icon-size: 76px;
+  --icon-font-size: 12px;
+  --icon-gap: 10px;
+  --icon-cell: 96px;
+
+  /* Typography */
+  --font-sans: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, 'Courier New', monospace;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 140ms;
+  --dur-med: 220ms;
+  --dur-slow: 360ms;
+
+  /* Z-index layers */
+  --z-wallpaper: 0;
+  --z-ambient: 2;
+  --z-icons: 10;
+  --z-marquee: 15;
+  --z-widgets: 20;
+  --z-windows-base: 100;
+  --z-taskbar: 900;
+  --z-popovers: 950;
+  --z-context-menu: 1000;
+  --z-search: 1050;
+  --z-modal: 1100;
+  --z-toast: 1200;
+  --z-boot: 2000;
+}
